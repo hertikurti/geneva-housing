@@ -107,4 +107,43 @@ ggplot(cantons, aes(x = value, y = reorder(GR_KT_GDE_label, value), fill = is_ge
   theme_minimal(base_size = 13)
 ```
 
-*Këtu shkruaj interpretimin.*
+Gjeneva është kantoni i dytë me më pak banesa të lira në Zvicër, pas Zugut. Shkalla e saj është rreth tre herë më e ulët se mesatarja kombëtare. Në skajin tjetër, Jura ka mbi 3% banesa të lira, pra më shumë se dhjetë herë më shumë se Gjeneva.
+
+Grafiku tregon një model të qartë: kantonet me qendra të mëdha ekonomike dhe punësim të lartë (Zug, Gjenevë, Zürich, Basel-Qytet, Lucernë) kanë më pak banesa të lira. Kantonet më periferike ose me ekonomi më pak dinamike (Jura, Solothurn, Ticino, Neuchâtel) kanë më shumë. Kjo sugjeron që kriza e banesave lidhet me tërheqjen ekonomike të rajonit: aty ku ka punë, ka edhe kërkesë të lartë për banesa.
+
+## 3. Komunat e kantonit të Gjenevës
+
+Komunat e vogla kanë pak banesa, ndaj shkalla e tyre luhatet shumë nga viti në vit: mjafton që 2–3 banesa të lirohen ose të zihen. Për këtë arsye përdorim **mesataren e pesë viteve të fundit** (`r latest - 4`–`r latest`), që është më e qëndrueshme se një vit i vetëm.
+
+```{r}
+#| label: communes-data
+communes <- rate |>
+  filter(str_detect(GR_KT_GDE, "^66\\d{2}$"), year > latest - 5) |>
+  group_by(GR_KT_GDE, GR_KT_GDE_label) |>
+  summarise(mesatarja = mean(value), .groups = "drop") |>
+  mutate(is_city = GR_KT_GDE == "6621")
+
+n_communes <- nrow(communes)
+n_below_half <- sum(communes$mesatarja < 0.5)
+```
+
+Nga `r n_communes` komunat, **`r n_below_half`** kanë pasur mesatarisht më pak se 0.5% banesa të lira.
+
+```{r}
+#| label: fig-communes
+#| fig-cap: "Shkalla mesatare e banesave të lira sipas komunës (5 vitet e fundit). Me të kuqe: qyteti i Gjenevës."
+#| fig-height: 10
+ggplot(communes, aes(x = mesatarja, y = reorder(GR_KT_GDE_label, mesatarja), fill = is_city)) +
+  geom_col() +
+  scale_fill_manual(values = c(`TRUE` = "firebrick", `FALSE` = "grey70"), guide = "none") +
+  scale_x_continuous(labels = \(x) paste0(x, "%")) +
+  labs(x = "Banesa të lira (mesatarja e 5 viteve)", y = NULL) +
+  theme_minimal(base_size = 11)
+```
+
+Asnjë komunë e kantonit nuk arrin 1% banesa të lira, dhe 37 nga 45 komunat kanë mesatarisht nën 0.5%. Kriza nuk kufizohet te qyteti i Gjenevës, i cili renditet në mes të listës, por prek gjithë kantonin.
+
+Shkalla më e lartë gjendet në komunat e pasura buzë liqenit, si Cologny, Vandœuvres dhe Corsier, ku shumica e banesave janë vila dhe shtëpi të shtrenjta. Shkalla më e ulët gjendet në komunat periferike më të populluara si Meyrin, Lancy dhe Onex. Kjo sugjeron që banesat e pakta që janë të lira ndodhen kryesisht në segmentin më të shtrenjtë të tregut, ndaj për studentët dhe familjet me të ardhura mesatare situata është edhe më e vështirë se ç'e tregon shifra e përgjithshme.
+
+
+
