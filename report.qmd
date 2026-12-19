@@ -117,6 +117,8 @@ Gjeneva është kantoni i dytë me më pak banesa të lira në Zvicër, pas Zugu
 
 Grafiku tregon një model të qartë: kantonet me qendra të mëdha ekonomike dhe punësim të lartë (Zug, Gjenevë, Zürich, Basel-Qytet, Lucernë) kanë më pak banesa të lira. Kantonet më periferike ose me ekonomi më pak dinamike (Jura, Solothurn, Ticino, Neuchâtel) kanë më shumë. Kjo sugjeron që kriza e banesave lidhet me tërheqjen ekonomike të rajonit: aty ku ka punë, ka edhe kërkesë të lartë për banesa.
 
+Këto vlera përputhen me njoftimin zyrtar të BFS për vitin 2026, sipas të cilit Gjeneva (0.31%) është kantoni me shkallën e dytë më të ulët pas Zugut (0.20%).
+
 ## 3. Komunat e kantonit të Gjenevës
 
 Komunat e vogla kanë pak banesa, ndaj shkalla e tyre luhatet shumë nga viti në vit: mjafton që 2–3 banesa të lirohen ose të zihen. Për këtë arsye përdorim **mesataren e pesë viteve të fundit** (`r latest - 4`–`r latest`), që është më e qëndrueshme se një vit i vetëm.
