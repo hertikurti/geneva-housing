@@ -145,5 +145,85 @@ Asnjë komunë e kantonit nuk arrin 1% banesa të lira, dhe 37 nga 45 komunat ka
 
 Shkalla më e lartë gjendet në komunat e pasura buzë liqenit, si Cologny, Vandœuvres dhe Corsier, ku shumica e banesave janë vila dhe shtëpi të shtrenjta. Shkalla më e ulët gjendet në komunat periferike më të populluara si Meyrin, Lancy dhe Onex. Kjo sugjeron që banesat e pakta që janë të lira ndodhen kryesisht në segmentin më të shtrenjtë të tregut, ndaj për studentët dhe familjet me të ardhura mesatare situata është edhe më e vështirë se ç'e tregon shifra e përgjithshme.
 
+## 4. Çfarë lloj banesash janë të lira?
 
+Seksioni 3 sugjeroi që banesat e lira ndodhen kryesisht në komunat e pasura. Këtu testojmë nëse ato janë kryesisht **shtëpi individuale (vila)** dhe **banesa për shitje**, pra pjesa më e shtrenjtë dhe më pak e arritshme e tregut.
+
+```{r}
+#| label: types-data
+types <- read_csv("data/logements_vacants_types.csv", show_col_types = FALSE)
+
+# Shuma e banesave të lira në 5 vite, sipas zonës dhe llojit
+type_shares <- types |>
+  filter(!is.na(value)) |>
+  group_by(GR_KT_GDE, GR_KT_GDE_label, LEERWOHN_TYP) |>
+  summarise(n = sum(value), .groups = "drop") |>
+  pivot_wider(names_from = LEERWOHN_TYP, values_from = n, names_prefix = "t") |>
+  mutate(
+    share_house = t1 / t_T * 100,  # % në shtëpi individuale
+    share_sale  = t3 / t_T * 100   # % për shitje
+  )
+```
+
+```{r}
+#| label: tbl-types
+#| tbl-cap: "Banesat e lira sipas llojit, totali 2022–2026"
+type_shares |>
+  filter(GR_KT_GDE %in% c("8100", "GE", "6621")) |>
+  mutate(Zona = case_when(
+    GR_KT_GDE == "8100" ~ "Zvicra",
+    GR_KT_GDE == "GE"   ~ "Kantoni i Gjenevës",
+    GR_KT_GDE == "6621" ~ "Qyteti i Gjenevës"
+  )) |>
+  select(Zona,
+         `Banesa të lira (gjithsej)` = t_T,
+         `Në shtëpi individuale (%)` = share_house,
+         `Për shitje (%)` = share_sale) |>
+  knitr::kable(digits = 1, format.args = list(big.mark = ","))
+```
+
+Për krahasimin mes komunave përjashtojmë ato me më pak se 5 banesa të lira në pesë vite, sepse aty përqindjet llogariten nga 1–2 banesa dhe nuk janë të besueshme.
+
+```{r}
+#| label: communes-types
+comm_types <- communes |>
+  inner_join(type_shares, by = c("GR_KT_GDE", "GR_KT_GDE_label")) |>
+  filter(t_T >= 5)
+
+test <- cor.test(comm_types$share_house, comm_types$mesatarja,
+                 method = "spearman", exact = FALSE)
+rho <- unname(test$estimate)
+```
+
+Korrelacioni Spearman mes përqindjes së vilave dhe shkallës së banesave të lira në `r nrow(comm_types)` komuna është **ρ = `r round(rho, 2)`** (p = `r format.pval(test$p.value, digits = 2)`).
+
+```{r}
+#| label: fig-types
+#| fig-cap: "Komunat e Gjenevës: përqindja e vilave mes banesave të lira kundrejt shkallës së banesave të lira (2022–2026)"
+ggplot(comm_types, aes(x = share_house, y = mesatarja)) +
+  geom_smooth(method = "lm", se = FALSE, color = "grey50", linetype = "dashed") +
+  geom_point(aes(size = t_T), color = "firebrick", alpha = 0.7) +
+  geom_text(aes(label = GR_KT_GDE_label), size = 3, vjust = -1.2, check_overlap = TRUE) +
+  scale_x_continuous(labels = \(x) paste0(x, "%")) +
+  scale_y_continuous(labels = \(x) paste0(x, "%")) +
+  labs(x = "Banesa të lira në shtëpi individuale",
+       y = "Shkalla e banesave të lira",
+       size = "Banesa të lira\n(gjithsej)") +
+  theme_minimal(base_size = 12)
+```
+
+Në nivel kantoni, përbërja e banesave të lira në Gjenevë është e ngjashme me atë të Zvicrës: rreth 11% janë në shtëpi individuale dhe rreth 19% janë për shitje. Pra problemi i Gjenevës nuk është lloji i banesave të lira, por sasia e tyre shumë e vogël. Qyteti i Gjenevës ka më shumë se gjysmën e banesave të lira të kantonit, dhe pothuajse të gjitha janë apartamente.
+
+Brenda kantonit, korrelacioni mes përqindjes së vilave dhe shkallës së banesave të lira është pozitiv dhe statistikisht domethënës (ρ = 0.46, p = 0.003). Hipoteza vërtetohet pjesërisht: komunat me më shumë banesa të lira kanë zakonisht më shumë vila mes tyre, por korrelacioni është mesatar dhe ka përjashtime të rëndësishme. Cologny dhe Vandœuvres, me shkallën më të lartë, kanë vetëm rreth 35–55% vila mes banesave të lira.
+
+**Kufizim:** përqindja e vilave është vetëm një tregues i përafërt i çmimit. Për ta vërtetuar plotësisht hipotezën do të duheshin të dhëna për qiratë dhe çmimet sipas komunës, të cilat nuk përfshihen në këtë analizë.
+
+## Përfundime
+
+1. **Kriza është afatgjatë.** Që nga viti 2002, shkalla e banesave të lira në Gjenevë nuk e ka kaluar kurrë 0.6%, ndërsa mesatarja zvicerane ka qenë gjithmonë mbi 0.9%.
+2. **Gjeneva është ndër më të prekurat në Zvicër.** Në 2026 renditet e dyta pas Zugut, me rreth tre herë më pak banesa të lira se mesatarja kombëtare.
+3. **Kriza prek gjithë kantonin.** Asnjë nga 45 komunat nuk arrin 1%, dhe 37 prej tyre kanë më pak se 0.5%.
+4. **Banesat e pakta të lira janë pjesërisht në segmentin më të shtrenjtë.** Komunat me më shumë banesa të lira kanë zakonisht më shumë vila mes tyre (ρ = 0.46), çka e bën situatën edhe më të vështirë për studentët dhe familjet me të ardhura mesatare.
+
+Këto rezultate përputhen me përvojën personale të përshkruar në hyrje: për shumë studentë në Gjenevë, një dhomë me qira në shtëpinë e dikujt tjetër nuk është zgjedhje, por e vetmja mundësi realiste.
 
