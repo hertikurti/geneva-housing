@@ -1,7 +1,7 @@
 ---
 title: "Kriza e banesave në Gjenevë"
 subtitle: "Shkalla e banesave të lira, 1997–2026"
-author: "Herti Kurti"
+author: "Emri Mbiemri"
 date: today
 lang: sq
 format:
@@ -9,6 +9,7 @@ format:
     toc: true
     code-fold: true
     theme: cosmo
+    embed-resources: true
 execute:
   warning: false
   message: false
@@ -30,7 +31,7 @@ latest <- max(rate$year)
 
 ## Hyrje
 
-*Gjatë gati tre viteve që jetova në Gjenevë, kriza e banesave ishte e dukshme në përditshmëri. Shumica e studentëve që njihja nuk arrinin të gjenin një banesë më vete. Në vend të kësaj, merrnin me qira një dhomë në shtëpitë e banorëve vendas që kishin një dhomë të lirë. Ky raport synon të verifikojë me të dhëna zyrtare nëse ky përshtypje personale pasqyron një problem më të gjerë: sa e vështirë është të gjesh banesë në Gjenevë, si ka ndryshuar kjo ndër vite dhe si krahasohet me pjesën tjetër të Zvicrës.*
+Gjatë gati tre viteve që jetova në Gjenevë, kriza e banesave ishte e dukshme në përditshmëri. Shumica e studentëve që njihja nuk arrinin të gjenin një banesë më vete. Në vend të kësaj, merrnin me qira një dhomë në shtëpitë e banorëve vendas që kishin një dhomë të lirë. Ky raport synon të verifikojë me të dhëna zyrtare nëse ky përshtypje personale pasqyron një problem më të gjerë: sa e vështirë është të gjesh banesë në Gjenevë, si ka ndryshuar kjo ndër vite dhe si krahasohet me pjesën tjetër të Zvicrës.
 
 **Burimi i të dhënave:** Zyra Federale Zvicerane e Statistikave (BFS), tabela `DF_LWZ_1`, e shkarkuar me paketën R `BFS`. Shkalla e banesave të lira është përqindja e banesave bosh dhe të disponueshme për qira ose shitje, e matur më 1 qershor të çdo viti.
 
@@ -69,3 +70,41 @@ Gjeneva ka pasur gjatë gjithë periudhës më pak banesa të lira se mesatarja 
 Pas 2010, Gjeneva u rimëkëmb ngadalë deri rreth 0.5%, ndërsa Zvicra u rrit shumë më shpejt deri në 1.72% në 2020. Që nga 2020, shkalla bie përsëri kudo: në 2026 Gjeneva ka 0.31% dhe Zvicra 0.93%, pra rreth 1 banesë e lirë në çdo 300 në Gjenevë.
 
 Pra kriza e banesave në Gjenevë nuk është e përkohshme, por një gjendje e qëndrueshme prej më shumë se 20 vjetësh.
+
+## 2. Renditja e kantoneve
+
+```{r}
+#| label: cantons-data
+cantons <- rate |>
+  filter(str_detect(GR_KT_GDE, "^[A-Z]{2}$"), year == latest) |>
+  mutate(is_ge = GR_KT_GDE == "GE")
+
+swiss_latest <- rate |>
+  filter(GR_KT_GDE == "8100", year == latest) |>
+  pull(value)
+
+ge_rank <- cantons |>
+  arrange(value) |>
+  mutate(rank = row_number()) |>
+  filter(GR_KT_GDE == "GE") |>
+  pull(rank)
+```
+
+Në `r latest`, Gjeneva renditet e **`r ge_rank`-a nga 26 kantone** për shkallën më të ulët të banesave të lira.
+
+```{r}
+#| label: fig-cantons
+#| fig-cap: "Shkalla e banesave të lira sipas kantonit në vitin e fundit"
+#| fig-height: 7
+ggplot(cantons, aes(x = value, y = reorder(GR_KT_GDE_label, value), fill = is_ge)) +
+  geom_col() +
+  geom_vline(xintercept = swiss_latest, linetype = "dashed") +
+  annotate("text", x = swiss_latest, y = 1.5,
+           label = paste0(" Zvicra: ", swiss_latest, "%"), hjust = 0, size = 3.5) +
+  scale_fill_manual(values = c(`TRUE` = "firebrick", `FALSE` = "grey70"), guide = "none") +
+  scale_x_continuous(labels = \(x) paste0(x, "%")) +
+  labs(x = "Banesa të lira", y = NULL) +
+  theme_minimal(base_size = 13)
+```
+
+*Këtu shkruaj interpretimin.*
