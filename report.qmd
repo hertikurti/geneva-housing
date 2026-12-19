@@ -1,0 +1,71 @@
+---
+title: "Kriza e banesave në Gjenevë"
+subtitle: "Shkalla e banesave të lira, 1997–2026"
+author: "Herti Kurti"
+date: today
+lang: sq
+format:
+  html:
+    toc: true
+    code-fold: true
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+library(tidyverse)
+
+df <- read_csv("data/logements_vacants.csv", show_col_types = FALSE) |>
+  mutate(year = as.integer(TIME_PERIOD))
+
+# Vetëm shkalla e banesave të lira, pa vlerat që mungojnë
+rate <- df |>
+  filter(MEASURE_DIMENSION == "RATE", !is.na(value))
+
+latest <- max(rate$year)
+```
+
+## Hyrje
+
+*Gjatë gati tre viteve që jetova në Gjenevë, kriza e banesave ishte e dukshme në përditshmëri. Shumica e studentëve që njihja nuk arrinin të gjenin një banesë më vete. Në vend të kësaj, merrnin me qira një dhomë në shtëpitë e banorëve vendas që kishin një dhomë të lirë. Ky raport synon të verifikojë me të dhëna zyrtare nëse ky përshtypje personale pasqyron një problem më të gjerë: sa e vështirë është të gjesh banesë në Gjenevë, si ka ndryshuar kjo ndër vite dhe si krahasohet me pjesën tjetër të Zvicrës.*
+
+**Burimi i të dhënave:** Zyra Federale Zvicerane e Statistikave (BFS), tabela `DF_LWZ_1`, e shkarkuar me paketën R `BFS`. Shkalla e banesave të lira është përqindja e banesave bosh dhe të disponueshme për qira ose shitje, e matur më 1 qershor të çdo viti.
+
+## 1. Gjeneva kundrejt Zvicrës
+
+```{r}
+#| label: fig-trend
+#| fig-cap: "Shkalla e banesave të lira në kantonin e Gjenevës dhe në Zvicër"
+trend <- rate |>
+  filter(GR_KT_GDE %in% c("GE", "8100")) |>
+  mutate(zona = if_else(GR_KT_GDE == "GE", "Kantoni i Gjenevës", "Zvicra"))
+
+ggplot(trend, aes(x = year, y = value, color = zona)) +
+  geom_line(linewidth = 1.2) +
+  scale_y_continuous(limits = c(0, NA), labels = \(x) paste0(x, "%")) +
+  scale_color_manual(values = c("Kantoni i Gjenevës" = "firebrick",
+                                "Zvicra" = "steelblue")) +
+  labs(x = NULL, y = "Banesa të lira", color = NULL) +
+  theme_minimal(base_size = 13) +
+  theme(legend.position = "top")
+```
+
+```{r}
+#| label: tbl-key-years
+#| tbl-cap: "Shkalla e banesave të lira (%) në disa vite kyçe"
+trend |>
+  filter(year %in% c(1998, 2004, 2020, latest)) |>
+  select(Viti = year, zona, value) |>
+  pivot_wider(names_from = zona, values_from = value) |>
+  mutate(`Zvicra / Gjeneva` = Zvicra / `Kantoni i Gjenevës`) |>
+  knitr::kable(digits = 2)
+```
+
+Gjeneva ka pasur gjatë gjithë periudhës më pak banesa të lira se mesatarja zvicerane. Në fund të viteve '90 diferenca ishte e vogël (1.61% kundrejt 1.85% në 1998), por pas vitit 2000 shkalla në Gjenevë ra ndjeshëm dhe arriti vetëm 0.15% në 2004. Në atë vit, Zvicra kishte 6 herë më shumë banesa të lira.
+
+Pas 2010, Gjeneva u rimëkëmb ngadalë deri rreth 0.5%, ndërsa Zvicra u rrit shumë më shpejt deri në 1.72% në 2020. Që nga 2020, shkalla bie përsëri kudo: në 2026 Gjeneva ka 0.31% dhe Zvicra 0.93%, pra rreth 1 banesë e lirë në çdo 300 në Gjenevë.
+
+Pra kriza e banesave në Gjenevë nuk është e përkohshme, por një gjendje e qëndrueshme prej më shumë se 20 vjetësh.
