@@ -1,7 +1,7 @@
 ---
 title: "Kriza e banesave në Gjenevë"
 subtitle: "Shkalla e banesave të lira, 1997–2026"
-author: "Emri Mbiemri"
+author: "Herti Kurti"
 date: today
 lang: sq
 format:
