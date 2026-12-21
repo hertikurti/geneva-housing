@@ -10,6 +10,13 @@ format:
     code-fold: true
     theme: cosmo
     embed-resources: true
+    include-in-header:
+      text: |
+        <meta property="og:title" content="Geneva's Housing Crisis – Herti Kurti">
+        <meta property="og:description" content="Analysis of 30 years of official Swiss housing vacancy data in R.">
+        <meta property="og:image" content="https://hertikurti.github.io/geneva-housing/images/thumbnail.png">
+        <meta property="og:url" content="https://hertikurti.github.io/geneva-housing/report.html">
+        <meta name="twitter:card" content="summary_large_image">
 execute:
   warning: false
   message: false
